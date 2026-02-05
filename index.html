@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aventura de Amor - Marshall & Chiclete</title>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
+    
+    <style>
+        :root {
+            --pastel-pink: #fbc2eb;
+            --pastel-purple: #a18cd1;
+            --pastel-blue: #84fab0;
+            --rpg-wood: #8b4513;
+            --rpg-border: #5d2e0a;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Press Start 2P', cursive;
+            background-image: url('paisagem.png');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            height: 100vh;
+            overflow: hidden;
+            color: #333;
+        }
+
+        /* --- Transições de Tela --- */
+        .screen {
+            display: none;
+            width: 100%;
+            height: 100vh;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(5px);
+            animation: fadeIn 0.5s ease;
+        }
+
+        .active { display: flex; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        /* --- Estilo RPG Wood Button --- */
+        .btn-wood {
+            background: var(--rpg-wood);
+            color: #f4d03f;
+            padding: 15px 30px;
+            border: 4px solid var(--rpg-border);
+            cursor: pointer;
+            font-size: 14px;
+            box-shadow: 0 6px 0 #3d1f07;
+            transition: all 0.1s;
+            text-decoration: none;
+            display: inline-block;
+            margin: 10px;
+        }
+
+        .btn-wood:hover {
+            transform: translateY(2px);
+            box-shadow: 0 4px 0 #3d1f07;
+        }
+
+        .btn-wood:active {
+            transform: translateY(6px);
+            box-shadow: 0 0 0 #3d1f07;
+        }
+
+        /* --- TELA INICIAL --- */
+        .home-chars {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .pixel-char {
+            width: 100px;
+            height: auto;
+            image-rendering: pixelated;
+        }
+
+        .pulsing-heart {
+            font-size: 50px;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.2); }
+            100% { transform: scale(1); }
+        }
+
+        h1 {
+            font-size: 18px;
+            color: #fff;
+            text-shadow: 4px 4px #000;
+            line-height: 1.5;
+            margin-bottom: 30px;
+            padding: 0 10px;
+        }
+
+        /* --- MENU --- */
+        .menu-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+            padding: 20px;
+        }
+
+        .menu-icon {
+            width: 80px;
+            height: 80px;
+            cursor: pointer;
+            transition: transform 0.3s ease;
+            image-rendering: pixelated;
+        }
+
+        .menu-icon:hover { transform: scale(1.2) rotate(5deg); }
+
+        /* --- MODAIS --- */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8);
+            z-index: 100;
+            overflow-y: auto;
+            padding: 20px;
+        }
+
+        .modal-content {
+            background: var(--pastel-pink);
+            padding: 30px;
+            border-radius: 10px;
+            max-width: 600px;
+            margin: 50px auto;
+            position: relative;
+        }
+
+        /* Galeria Polaroid */
+        .gallery-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 15px;
+        }
+
+        .polaroid {
+            background: white;
+            padding: 10px 10px 25px 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+            transform: rotate(-3deg);
+            transition: 0.3s;
+        }
+
+        .polaroid:nth-child(even) { transform: rotate(3deg); }
+
+        .polaroid img {
+            width: 100%;
+            height: 120px;
+            object-fit: cover;
+            border: 1px solid #ddd;
+        }
+
+        /* --- PLAYER DE MÚSICA --- */
+        .music-player {
+            text-align: center;
+        }
+
+        .vinyl-container {
+            width: 150px;
+            height: 150px;
+            margin: 0 auto 20px;
+            border-radius: 50%;
+            background: #222;
+            border: 5px solid #333;
+            position: relative;
+            animation: spin 3s linear infinite;
+            animation-play-state: paused;
+        }
+
+        .vinyl-container.playing { animation-play-state: running; }
+
+        .vinyl-container img {
+            width: 100%; height: 100%; border-radius: 50%; object-fit: cover; opacity: 0.7;
+        }
+
+        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+        /* --- JOGO DA MEMÓRIA --- */
+        .memory-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            max-width: 400px;
+            margin: 20px auto;
+        }
+
+        .card {
+            width: 100%;
+            aspect-ratio: 1/1;
+            position: relative;
+            cursor: pointer;
+            transform-style: preserve-3d;
+            transition: transform 0.5s;
+        }
+
+        .card.flipped { transform: rotateY(180deg); }
+
+        .card-front, .card-back {
+            position: absolute;
+            width: 100%; height: 100%;
+            backface-visibility: hidden;
+            border: 2px solid white;
+            border-radius: 5px;
+        }
+
+        .card-back {
+            background: #000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 8px;
+            color: white;
+            padding: 5px;
+        }
+
+        .card-front {
+            transform: rotateY(180deg);
+        }
+
+        .card-front img { width: 100%; height: 100%; object-fit: cover; border-radius: 3px; }
+
+        /* --- RESPONSIVIDADE --- */
+        @media (max-width: 600px) {
+            h1 { font-size: 14px; }
+            .pixel-char { width: 70px; }
+            .menu-grid { grid-template-columns: repeat(2, 1fr); gap: 40px; }
+            .memory-grid { grid-template-columns: repeat(4, 1fr); }
+            .card-back { font-size: 6px; }
+        }
+
+        /* --- ELEMENTOS DE TEXTO --- */
+        .letter-text {
+            font-family: 'Press Start 2P';
+            font-size: 10px;
+            line-height: 1.8;
+            color: #4a0e4e;
+            text-align: justify;
+        }
+
+        .date-img { width: 150px; margin-bottom: 20px; }
+    </style>
+</head>
+<body>
+
+    <section id="home" class="screen active">
+        <div class="home-chars">
+            <img src="morcego.png" class="pixel-char" alt="Marshall">
+            <div class="pulsing-heart">❤️</div>
+            <img src="jujubo.png" class="pixel-char" alt="Chiclete">
+        </div>
+        <h1>I LOVE MY BOYFRIEND</h1>
+        <button class="btn-wood" onclick="showScreen('menu')">START</button>
+    </section>
+
+    <section id="menu" class="screen">
+        <h2 style="color: white; text-shadow: 2px 2px #000; margin-bottom: 30px;">PICK ANY</h2>
+        <div class="menu-grid">
+            <img src="galeria.png" class="menu-icon" onclick="openModal('galleryModal')">
+            <img src="musica.png" class="menu-icon" onclick="openModal('musicModal')">
+            <img src="carta.png" class="menu-icon" onclick="openModal('letterModal')">
+            <img src="pergunta.png" class="menu-icon" onclick="showScreen('date-screen')">
+            <img src="jogo.png" class="menu-icon" onclick="showScreen('memory-game')" style="grid-column: span 2; margin: 0 auto;">
+        </div>
+    </section>
+
+    <div id="galleryModal" class="modal">
+        <div class="modal-content">
+            <h3 style="margin-bottom: 20px;">Nossas Aventuras</h3>
+            <div class="gallery-grid" id="galleryGrid">
+                </div>
+            <button class="btn-wood" onclick="closeModal('galleryModal')" style="margin-top: 20px;">FECHAR</button>
+        </div>
+    </div>
+
+    <div id="musicModal" class="modal">
+        <div class="modal-content">
+            <div class="music-player">
+                <div class="vinyl-container" id="vinyl">
+                    <img src="musica.png" alt="Álbum">
+                </div>
+                <h4 id="trackTitle" style="font-size: 10px; margin-bottom: 15px;">Músicas para Você</h4>
+                <div class="controls">
+                    <button class="btn-wood" onclick="prevTrack()" style="padding: 10px;">⏮</button>
+                    <button class="btn-wood" id="playPauseBtn" onclick="togglePlay()" style="padding: 10px;">▶</button>
+                    <button class="btn-wood" onclick="nextTrack()" style="padding: 10px;">⏭</button>
+                </div>
+            </div>
+            <button class="btn-wood" onclick="closeModal('musicModal')" style="margin-top: 20px;">FECHAR</button>
+        </div>
+    </div>
+
+    <div id="letterModal" class="modal">
+        <div class="modal-content">
+            <p class="letter-text">
+                Nosso amor me lembra aquelas aventuras inesperadas que começam simples e, quando a gente percebe, viram a melhor jornada da vida... (texto completo)
+            </p>
+            <button class="btn-wood" onclick="closeModal('letterModal')" style="margin-top: 20px;">FECHAR</button>
+        </div>
+    </div>
+
+    <section id="date-screen" class="screen">
+        <div id="date-question">
+            <h2 style="color: white; margin-bottom: 20px;">DATE?</h2>
+            <div style="display: flex;">
+                <button class="btn-wood" style="background: #e74c3c;" onclick="dateAnswer('no')">X</button>
+                <button class="btn-wood" style="background: #2ecc71;" onclick="dateAnswer('yes')">V</button>
+            </div>
+        </div>
+        <div id="date-result" style="display: none;">
+            <img src="" id="result-img" class="date-img">
+            <h3 id="result-text" style="color: white;"></h3>
+            <button class="btn-wood" onclick="showScreen('menu')">VOLTAR</button>
+        </div>
+    </section>
+
+    <section id="memory-game" class="screen">
+        <h2 style="color: white; font-size: 12px;">Memory Match</h2>
+        <p id="game-msg" style="color: white; font-size: 8px; margin: 10px;">Memorize!</p>
+        <div class="memory-grid" id="memoryGrid"></div>
+        <button class="btn-wood" onclick="showScreen('home')">VOLTAR AO INICIO</button>
+    </section>
+
+    <audio id="mainAudio"></audio>
+
+    <script>
+        // --- NAVEGAÇÃO ---
+        function showScreen(id) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            if(id === 'memory-game') startMemoryGame();
+            if(id === 'date-screen') {
+                document.getElementById('date-question').style.display = 'block';
+                document.getElementById('date-result').style.display = 'none';
+            }
+        }
+
+        function openModal(id) { document.getElementById(id).style.display = 'block'; }
+        function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+
+        // --- GALERIA ---
+        const galleryImgs = ['amor1.jpeg', 'amor2.jpeg', 'amor3.jpeg', 'amor4.jpeg', 'amor5.jpeg', 'amor6.jpeg', 'amor7.jpeg', 'amor8.jpeg'];
+        const grid = document.getElementById('galleryGrid');
+        galleryImgs.forEach(src => {
+            const div = document.createElement('div');
+            div.className = 'polaroid';
+            div.innerHTML = `<img src="${src}">`;
+            grid.appendChild(div);
+        });
+
+        // --- PLAYER DE MÚSICA ---
+        const playlist = [
+            { title: "Te Vivo", src: "tevivo.mp3" },
+            { title: "Never Forget", src: "never.mpeg" },
+            { title: "Saudade", src: "saudade.mp3" }
+        ];
+        let trackIndex = 0;
+        const audio = document.getElementById('mainAudio');
+        const playPauseBtn = document.getElementById('playPauseBtn');
+        const vinyl = document.getElementById('vinyl');
+
+        function loadTrack(index) {
+            audio.src = playlist[index].src;
+            document.getElementById('trackTitle').innerText = playlist[index].title;
+        }
+        loadTrack(trackIndex);
+
+        function togglePlay() {
+            if (audio.paused) {
+                audio.play();
+                playPauseBtn.innerText = "⏸";
+                vinyl.classList.add('playing');
+            } else {
+                audio.pause();
+                playPauseBtn.innerText = "▶";
+                vinyl.classList.remove('playing');
+            }
+        }
+
+        function nextTrack() { trackIndex = (trackIndex + 1) % playlist.length; loadTrack(trackIndex); audio.play(); }
+        function prevTrack() { trackIndex = (trackIndex - 1 + playlist.length) % playlist.length; loadTrack(trackIndex); audio.play(); }
+
+        // --- PEDIDO DE ENCONTRO ---
+        function dateAnswer(ans) {
+            document.getElementById('date-question').style.display = 'none';
+            document.getElementById('date-result').style.display = 'block';
+            const img = document.getElementById('result-img');
+            const txt = document.getElementById('result-text');
+            
+            if(ans === 'yes') {
+                img.src = 'feliz.png';
+                txt.innerText = "Yayy! Give me a virtual kiss now!";
+                confetti();
+            } else {
+                img.src = 'choro.png';
+                txt.innerText = "Whyyy, baby?";
+            }
+        }
+
+        // --- JOGO DA MEMÓRIA ---
+        function startMemoryGame() {
+            const gameGrid = document.getElementById('memoryGrid');
+            const msg = document.getElementById('game-msg');
+            gameGrid.innerHTML = '';
+            let cards = [...galleryImgs, ...galleryImgs];
+            
+            // Embaralhar garantindo que vizinhos não sejam iguais (simplificado)
+            cards.sort(() => Math.random() - 0.5);
+
+            cards.forEach((imgSrc, index) => {
+                const card = document.createElement('div');
+                card.className = 'card flipped';
+                card.innerHTML = `
+                    <div class="card-front"><img src="${imgSrc}"></div>
+                    <div class="card-back">HORA DE AVENTURA</div>
+                `;
+                card.dataset.icon = imgSrc;
+                card.onclick = flipCard;
+                gameGrid.appendChild(card);
+            });
+
+            setTimeout(() => {
+                document.querySelectorAll('.card').forEach(c => c.classList.remove('flipped'));
+                msg.innerText = "Ache os pares!";
+            }, 5000);
+        }
+
+        let firstCard, secondCard;
+        let lockBoard = false;
+
+        function flipCard() {
+            if (lockBoard || this === firstCard) return;
+            this.classList.add('flipped');
+
+            if (!firstCard) {
+                firstCard = this;
+                return;
+            }
+
+            secondCard = this;
+            checkMatch();
+        }
+
+        function checkMatch() {
+            let isMatch = firstCard.dataset.icon === secondCard.dataset.icon;
+            isMatch ? disableCards() : unflipCards();
+        }
+
+        function disableCards() {
+            firstCard.removeEventListener('click', flipCard);
+            secondCard.removeEventListener('click', flipCard);
+            resetBoard();
+            if(document.querySelectorAll('.card:not(.flipped)').length === 0) {
+                confetti();
+                document.getElementById('game-msg').innerText = "Você venceu!";
+            }
+        }
+
+        function unflipCards() {
+            lockBoard = true;
+            setTimeout(() => {
+                firstCard.classList.remove('flipped');
+                secondCard.classList.remove('flipped');
+                resetBoard();
+            }, 1000);
+        }
+
+        function resetBoard() { [firstCard, secondCard, lockBoard] = [null, null, false]; }
+
+    </script>
+</body>
+</html>
